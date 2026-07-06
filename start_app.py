@@ -48,6 +48,7 @@ _bootstrap_menu_deps()
 import questionary  # noqa: E402
 from questionary import Choice  # noqa: E402
 from rich.console import Console  # noqa: E402
+from rich.markup import escape  # noqa: E402
 from rich.panel import Panel  # noqa: E402
 from rich.table import Table  # noqa: E402
 
@@ -257,7 +258,10 @@ def _consolidate_old_format(config: Config) -> None:
     Seguro de repetir: só age em vídeos que ainda têm arquivos soltos do
     formato antigo; não rebaixa nada e pula downloads em andamento.
     """
-    result = run_consolidation(config, log=lambda msg: console.print(f"[dim]{msg}[/dim]"))
+    # escape(): nomes de vídeo contêm [id], que o rich interpretaria como tag.
+    result = run_consolidation(
+        config, log=lambda msg: console.print(f"[dim]{escape(msg)}[/dim]")
+    )
     if result.converted:
         console.print(
             f"[green]{result.converted} vídeo(s) antigos consolidados: metadados "

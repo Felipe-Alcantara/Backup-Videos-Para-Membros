@@ -59,6 +59,12 @@ Preservar localmente os vídeos exclusivos para membros de um canal do YouTube, 
 - **Descobertas de formato:** (1) os MKVs antigos já continham o `info.json` como anexo — o `--embed-metadata` sempre anexou; logo `.info.json` e `.description` soltos são redundantes e só precisam ser apagados; (2) o ffmpeg **não propaga a tag mimetype** de anexos copiados em remux e falha com "Could not write header" — é preciso redeclarar filename/mimetype de cada anexo existente (lidos via ffprobe) além dos novos.
 - **Validação:** teste real em cópia de um vídeo do backup (scratchpad): consolidação adicionou `cover.webp`, preservou o anexo `info.json`, removeu os 3 sidecars, decode completo do arquivo final sem erros novos (um aviso de Opus pré-existente confirmado no original) e segunda rodada não fez nada (idempotência). Sem glob nos nomes (títulos contêm `[ ]`, metacaracteres de glob).
 
+### 2026-07-06 — Backup do canal concluído e auditado (137/137)
+
+- **Resultado:** as duas fases do fluxo rodaram de ponta a ponta no caso real: descoberta encontrou 137 vídeos de membros, 0 pendentes, e a consolidação converteu os 137 para arquivo único (14,9 GB).
+- **Auditoria via ffprobe em todos os 137 MKVs:** 137/137 com `info.json` embutido, 137/137 com capa embutida, 0 erros de leitura, nenhum sidecar de vídeo restante na pasta (só os 6 arquivos de metadados do canal, das primeiras rodadas).
+- **Bug visual corrigido:** o log da consolidação passava nomes de vídeo com `[id]` ao `console.print` do rich, que interpretava os colchetes como tag de marcação e os omitia; corrigido com `rich.markup.escape`. Só afetava a exibição, não os arquivos.
+
 ## Próximos passos possíveis (convite a contribuição)
 
 - Testes unitários de `build_command` e `validate_config`.
