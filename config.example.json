@@ -1,0 +1,10 @@
+{
+  "channel_membership_url": "https://www.youtube.com/@SEU_CANAL/membership",
+  "cookies_source": "firefox",
+  "cookies_file": "cookies.txt",
+  "output_dir": "downloads",
+  "max_height": 0,
+  "save_metadata": true,
+  "rate_limit_mbps": 0.0,
+  "extra_args": []
+}

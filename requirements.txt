@@ -1,0 +1,6 @@
+# Dependências do menu de entrada (start_app.py)
+questionary>=2.0
+rich>=13.0
+
+# Motor de download
+yt-dlp

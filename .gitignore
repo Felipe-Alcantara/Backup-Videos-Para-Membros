@@ -1,0 +1,17 @@
+/Padrão de qualidade - Felixo System Design
+
+# Configuração local (caminhos e navegador de cada pessoa)
+config.json
+
+# Segredos — cookies de autenticação NUNCA vão para o git
+cookies.txt
+*.cookies
+
+# Conteúdo baixado (os vídeos são o backup, não código)
+downloads/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
