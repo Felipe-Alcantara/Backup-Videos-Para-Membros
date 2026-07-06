@@ -68,6 +68,7 @@ from backup_membros.downloader import (  # noqa: E402
     build_discovery_command,
     run_backup,
 )
+from backup_membros.embedder import run_consolidation  # noqa: E402
 from backup_membros.status import check_environment  # noqa: E402
 
 console = Console()
@@ -250,6 +251,27 @@ def action_status(config: Config) -> None:
     console.print(table)
 
 
+def _consolidate_old_format(config: Config) -> None:
+    """Embute nos MKVs os metadados que rodadas antigas deixaram soltos.
+
+    Seguro de repetir: só age em vídeos que ainda têm arquivos soltos do
+    formato antigo; não rebaixa nada e pula downloads em andamento.
+    """
+    result = run_consolidation(config, log=lambda msg: console.print(f"[dim]{msg}[/dim]"))
+    if result.converted:
+        console.print(
+            f"[green]{result.converted} vídeo(s) antigos consolidados: metadados "
+            "embutidos no MKV e arquivos soltos removidos.[/green]"
+        )
+    if result.skipped_in_progress:
+        console.print(
+            f"[yellow]{result.skipped_in_progress} vídeo(s) pulados por terem "
+            "download em andamento.[/yellow]"
+        )
+    for failure in result.failures:
+        console.print(f"[yellow]Consolidação pendente — {failure}[/yellow]")
+
+
 def action_run(config: Config) -> None:
     problems = validate_config(config)
     if problems:
@@ -280,6 +302,7 @@ def action_run(config: Config) -> None:
     code = run_backup(config)
     if code == 0:
         console.print("\n[bold green]Backup concluído sem erros.[/bold green]")
+        _consolidate_old_format(config)
         return
     if code == DISCOVERY_FAILED:
         console.print(
@@ -301,6 +324,7 @@ def action_run(config: Config) -> None:
         "ter falhado. Rode o backup de novo: ele continua de onde parou e "
         "só tenta o que faltou.[/yellow]"
     )
+    _consolidate_old_format(config)
     if config.cookies_source in CHROMIUM_BROWSERS:
         console.print(
             Panel(

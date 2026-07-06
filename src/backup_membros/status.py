@@ -18,6 +18,7 @@ from .downloader import (
     has_ejs_package,
     ytdlp_invocation,
 )
+from .embedder import pending_consolidation
 
 
 @dataclass
@@ -120,5 +121,17 @@ def check_environment(config: Config) -> list[CheckResult]:
         results.append(
             CheckResult("Progresso", True, "nenhum backup feito ainda")
         )
+
+    pending = pending_consolidation(config)
+    results.append(
+        CheckResult(
+            "Formato dos arquivos",
+            not pending,
+            "todos os vídeos com metadados embutidos no MKV"
+            if not pending
+            else f"{len(pending)} vídeo(s) no formato antigo — o Iniciar backup "
+            "consolida automaticamente ao final",
+        )
+    )
 
     return results

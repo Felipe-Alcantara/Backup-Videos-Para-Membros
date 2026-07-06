@@ -33,6 +33,8 @@ No menu você escolhe: **Iniciar backup**, **Instalar/Setup**, **Configurar** e 
 
 O backup é **incremental**: um arquivo `download_archive.txt` na pasta de destino registra cada vídeo concluído. Rodar de novo só baixa o que ainda falta — rode periodicamente para capturar vídeos novos.
 
+Ao final de cada rodada, o programa também **consolida vídeos de rodadas antigas** que ficaram com metadados em arquivos soltos: embute capa e legendas no MKV (remux local sem perda, nada é rebaixado) e remove os arquivos soltos redundantes. É seguro rodar quantas vezes quiser — vídeos já consolidados e downloads em andamento são ignorados.
+
 Antes de baixar, o app faz uma descoberta leve da aba `/videos` com `--flat-playlist`, separa apenas os itens `subscriber_only` e só então chama o yt-dlp para esses vídeos. Assim ele não precisa extrair e pular centenas de vídeos públicos um por um.
 
 ## O que é baixado

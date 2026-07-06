@@ -52,6 +52,13 @@ Preservar localmente os vídeos exclusivos para membros de um canal do YouTube, 
 - **Nota de transição:** vídeos baixados antes desta mudança mantêm seus sidecars (o download não é refeito por causa do `download_archive.txt`); os sidecars antigos podem ser apagados ou mantidos à vontade.
 - **Validação:** comando gerado conferido com os novos flags; a rodada em andamento no momento da mudança continua com o comportamento antigo até ser reiniciada.
 
+### 2026-07-06 — Consolidação automática dos vídeos antigos (embedder.py)
+
+- **Pedido:** rodar o `start_app.py` de novo deve verificar o que já foi baixado e deixar tudo no formato novo (arquivo único), incluindo os vídeos baixados nas rodadas antigas com sidecars.
+- **Implementação:** novo módulo `src/backup_membros/embedder.py` com `run_consolidation`, chamado automaticamente pelo `Iniciar backup` após a fase de download (inclusive quando não há nada novo). Garantias: só remux local (`-c copy`, sem rebaixar), idempotente (vídeo sem sidecar é ignorado), escreve em temporário e só substitui o original após sucesso + verificação de tamanho, pula vídeos com `.part`/`.ytdl` (download em andamento). O Status ganhou a checagem "Formato dos arquivos".
+- **Descobertas de formato:** (1) os MKVs antigos já continham o `info.json` como anexo — o `--embed-metadata` sempre anexou; logo `.info.json` e `.description` soltos são redundantes e só precisam ser apagados; (2) o ffmpeg **não propaga a tag mimetype** de anexos copiados em remux e falha com "Could not write header" — é preciso redeclarar filename/mimetype de cada anexo existente (lidos via ffprobe) além dos novos.
+- **Validação:** teste real em cópia de um vídeo do backup (scratchpad): consolidação adicionou `cover.webp`, preservou o anexo `info.json`, removeu os 3 sidecars, decode completo do arquivo final sem erros novos (um aviso de Opus pré-existente confirmado no original) e segunda rodada não fez nada (idempotência). Sem glob nos nomes (títulos contêm `[ ]`, metacaracteres de glob).
+
 ## Próximos passos possíveis (convite a contribuição)
 
 - Testes unitários de `build_command` e `validate_config`.
