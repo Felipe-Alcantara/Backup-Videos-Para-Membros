@@ -53,6 +53,7 @@ from rich.table import Table  # noqa: E402
 
 from backup_membros import __version__  # noqa: E402
 from backup_membros.config import (  # noqa: E402
+    CHROMIUM_BROWSERS,
     Config,
     SUPPORTED_BROWSERS,
     load_config,
@@ -157,6 +158,13 @@ def action_configure(config: Config) -> Config:
         return config
     config.cookies_source = source
 
+    if source in CHROMIUM_BROWSERS:
+        console.print(
+            f"[yellow]Atenção:[/yellow] no Windows, o {source} precisa estar "
+            "[bold]totalmente fechado[/bold] (inclusive em segundo plano) na "
+            "hora do backup, senão o yt-dlp não consegue ler os cookies."
+        )
+
     if source == "file":
         cookies_file = questionary.text(
             "Caminho do cookies.txt:",
@@ -174,14 +182,18 @@ def action_configure(config: Config) -> Config:
     if out_dir:
         config.output_dir = out_dir.strip()
 
+    quality_choices = [
+        Choice("Melhor disponível (recomendado para backup)", value=0),
+        Choice("Até 1080p", value=1080),
+        Choice("Até 720p", value=720),
+    ]
+    current = next(
+        (c for c in quality_choices if c.value == config.max_height), None
+    )
     quality = questionary.select(
         "Qualidade máxima de vídeo:",
-        choices=[
-            Choice("Melhor disponível (recomendado para backup)", value=0),
-            Choice("Até 1080p", value=1080),
-            Choice("Até 720p", value=720),
-        ],
-        default=config.max_height,
+        choices=quality_choices,
+        default=current,
         style=STYLE,
     ).ask()
     if quality is not None:
@@ -230,11 +242,32 @@ def action_run(config: Config) -> None:
     code = run_backup(config)
     if code == 0:
         console.print("\n[bold green]Backup concluído sem erros.[/bold green]")
-    else:
+        return
+    console.print(
+        f"\n[yellow]O yt-dlp terminou com código {code} — alguns itens podem "
+        "ter falhado. Rode o backup de novo: ele continua de onde parou e "
+        "só tenta o que faltou.[/yellow]"
+    )
+    if config.cookies_source in CHROMIUM_BROWSERS:
         console.print(
-            f"\n[yellow]O yt-dlp terminou com código {code} — alguns itens podem "
-            "ter falhado. Rode o backup de novo: ele continua de onde parou e "
-            "só tenta o que faltou.[/yellow]"
+            Panel(
+                "Se o erro acima foi [bold]'Could not copy Chrome cookie "
+                "database'[/bold]: no Windows, navegadores baseados em Chromium "
+                f"(como o {config.cookies_source}) bloqueiam o banco de cookies "
+                "enquanto estão abertos.\n\n"
+                "Opções, na ordem mais simples:\n"
+                "  1. [bold]Feche o navegador completamente[/bold] (inclusive os "
+                "processos em segundo plano, na bandeja do sistema) e rode o "
+                "backup de novo.\n"
+                "  2. Se você também usa o [bold]Firefox[/bold] logado no YouTube, "
+                "troque a origem dos cookies em Configurar — o Firefox não tem "
+                "esse bloqueio.\n"
+                "  3. Exporte um [bold]cookies.txt[/bold] com uma extensão como "
+                "'Get cookies.txt LOCALLY' e escolha 'Arquivo cookies.txt' em "
+                "Configurar.",
+                title="Cookies do navegador bloqueados",
+                border_style="yellow",
+            )
         )
 
 

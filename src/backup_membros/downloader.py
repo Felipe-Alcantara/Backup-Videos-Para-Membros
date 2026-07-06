@@ -13,6 +13,7 @@ novo só baixa o que ainda falta.
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 
 from .config import Config
@@ -25,12 +26,22 @@ def archive_path(config: Config) -> Path:
     return config.resolved_output_dir() / ARCHIVE_FILENAME
 
 
+def ytdlp_invocation() -> list[str]:
+    """Invoca o yt-dlp como módulo do Python atual.
+
+    Usar ``python -m yt_dlp`` (e não o executável ``yt-dlp`` do PATH) garante
+    que a versão executada é exatamente a que o Instalar/Setup instalou —
+    evita pegar uma cópia antiga que esteja no PATH do sistema.
+    """
+    return [sys.executable, "-m", "yt_dlp"]
+
+
 def build_command(config: Config) -> list[str]:
     """Monta o comando yt-dlp completo a partir da configuração."""
     out_dir = config.resolved_output_dir()
 
     cmd = [
-        "yt-dlp",
+        *ytdlp_invocation(),
         config.channel_membership_url,
         # Autenticação
         *_cookie_args(config),

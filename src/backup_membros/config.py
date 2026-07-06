@@ -19,6 +19,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = PROJECT_ROOT / "config.json"
 CONFIG_EXAMPLE_PATH = PROJECT_ROOT / "config.example.json"
 
+# Navegadores baseados em Chromium: no Windows, o banco de cookies deles fica
+# bloqueado enquanto o navegador está aberto — é preciso fechá-lo para o
+# yt-dlp conseguir ler os cookies.
+CHROMIUM_BROWSERS = {"chrome", "edge", "brave", "opera", "vivaldi", "chromium"}
+
 # Navegadores suportados pelo --cookies-from-browser do yt-dlp
 SUPPORTED_BROWSERS = [
     "chrome",

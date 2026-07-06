@@ -25,6 +25,13 @@ Preservar localmente os vídeos exclusivos para membros de um canal do YouTube, 
 - **Risco conhecido:** o YouTube pode invalidar cookies de navegador em uso simultâneo; se ocorrer erro de autenticação, exportar `cookies.txt` de uma sessão dedicada e usar `cookies_source: "file"`.
 - **Pendência:** nenhum teste automatizado ainda; a lógica pura (montagem de comando, validação de config) é candidata natural a testes unitários.
 
+### 2026-07-06 — Correções após o primeiro teste real
+
+- **Bug:** o backup rodava um `yt-dlp` antigo que estava no PATH do sistema, não o instalado pelo Setup (o pip de usuário instala em `Scripts` fora do PATH). **Correção:** invocar via `python -m yt_dlp` (`ytdlp_invocation()` em `downloader.py`), garantindo sempre a versão gerenciada pelo Setup; o Status também passa a checar a versão desse mesmo caminho.
+- **Bug/limite de plataforma:** com cookies de navegador Chromium (ex.: Brave) aberto no Windows, o yt-dlp falha com "Could not copy Chrome cookie database" (banco de cookies bloqueado). **Correção:** aviso na configuração ao escolher navegador Chromium e painel de orientação quando o backup falha nesse cenário (fechar o navegador por completo, usar Firefox, ou exportar `cookies.txt`).
+- **Ajuste:** `default` do seletor de qualidade passado como `Choice` (tipo esperado pelo questionary) e `pyrightconfig.json` com `extraPaths: ["src"]` para o editor resolver os imports.
+- **Validação:** módulos recompilados; `build_command` conferido gerando `python -m yt_dlp ...`; Status reportando a versão 2026.07.04 recém-instalada.
+
 ## Próximos passos possíveis (convite a contribuição)
 
 - Testes unitários de `build_command` e `validate_config`.

@@ -12,7 +12,7 @@ import subprocess
 from dataclasses import dataclass
 
 from .config import Config, CONFIG_PATH, validate_config
-from .downloader import archive_path
+from .downloader import archive_path, ytdlp_invocation
 
 
 @dataclass
@@ -22,38 +22,38 @@ class CheckResult:
     detail: str
 
 
-def _tool_version(executable: str) -> str | None:
-    """Retorna a versão de um executável no PATH, ou None se ausente."""
-    if shutil.which(executable) is None:
-        return None
+def _run_version(command: list[str]) -> str | None:
+    """Roda ``<command> --version`` e retorna a primeira linha, ou None."""
     try:
         out = subprocess.run(
-            [executable, "--version"],
+            [*command, "--version"],
             capture_output=True,
             text=True,
             timeout=15,
             check=False,
         )
+        if out.returncode != 0:
+            return None
         first_line = (out.stdout or out.stderr).strip().splitlines()
         return first_line[0] if first_line else "versão desconhecida"
     except (OSError, subprocess.TimeoutExpired):
-        return "instalado (versão não verificável)"
+        return None
 
 
 def check_environment(config: Config) -> list[CheckResult]:
     """Roda todas as checagens e devolve resultados prontos para exibir."""
     results: list[CheckResult] = []
 
-    ytdlp = _tool_version("yt-dlp")
+    ytdlp = _run_version(ytdlp_invocation())
     results.append(
         CheckResult(
             "yt-dlp",
             ytdlp is not None,
-            ytdlp or "não encontrado no PATH — use Instalar/Setup",
+            f"versão {ytdlp}" if ytdlp else "não instalado — use Instalar/Setup",
         )
     )
 
-    ffmpeg = _tool_version("ffmpeg")
+    ffmpeg = _run_version(["ffmpeg"]) if shutil.which("ffmpeg") else None
     results.append(
         CheckResult(
             "ffmpeg",
