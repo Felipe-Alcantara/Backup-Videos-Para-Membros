@@ -102,13 +102,15 @@ def build_download_command(config: Config, batch_file: Path | str) -> list[str]:
     ]
 
     if config.save_metadata:
+        # Tudo embutido no próprio MKV, sem arquivos soltos ao lado:
+        # --embed-metadata grava título/descrição/data/capítulos e anexa o
+        # info.json completo dentro do MKV; thumbnail e legendas são baixadas
+        # temporariamente só para a embutidura e removidas em seguida.
         cmd += [
-            "--write-info-json",
-            "--write-thumbnail",
-            "--write-description",
-            "--write-subs",
-            "--sub-langs", "pt.*,en.*",
             "--embed-metadata",
+            "--embed-thumbnail",
+            "--embed-subs",
+            "--sub-langs", "pt.*,en.*",
         ]
 
     if config.rate_limit_mbps > 0:

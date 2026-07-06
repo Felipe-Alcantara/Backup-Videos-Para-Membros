@@ -45,6 +45,13 @@ Preservar localmente os vídeos exclusivos para membros de um canal do YouTube, 
 - **Decisão:** documentar o procedimento da wiki do yt-dlp como caminho oficial: exportar o `cookies.txt` de uma **janela anônima** logada no YouTube e fechá-la antes de rodar o backup (sessão fechada não rotaciona cookies). Orientação adicionada ao painel pós-falha (quando `cookies_source: "file"`) e ao README.
 - **Validação:** comparação da pasta de destino com a lista de vídeos de membros do canal: 41/41 baixados pertencem à lista; incremental via `download_archive.txt` confirmado (41 registros). Pendentes: ~96 vídeos antigos + 1 lacuna no período baixado, a serem completados na próxima rodada com cookies estáveis.
 
+### 2026-07-06 — Metadados embutidos no MKV em vez de arquivos soltos
+
+- **Decisão (pedido do usuário, seguindo o padrão do projeto SoundScraper):** trocar os sidecars (`.info.json`, `.webp`, `.description`, legendas soltas) por embutidura no próprio MKV: `--embed-metadata` (título/descrição/data/capítulos + `info.json` como anexo do contêiner), `--embed-thumbnail` (capa) e `--embed-subs`. Um arquivo por vídeo; nada se perde, pois o MKV guarda tudo como anexos extraíveis (`ffmpeg -dump_attachment`).
+- **Efeito colateral positivo:** sem `--write-info-json`/`--write-thumbnail`, os arquivos de metadados do canal (`NA - <canal> - Videos/Membership.*`) deixam de ser gerados.
+- **Nota de transição:** vídeos baixados antes desta mudança mantêm seus sidecars (o download não é refeito por causa do `download_archive.txt`); os sidecars antigos podem ser apagados ou mantidos à vontade.
+- **Validação:** comando gerado conferido com os novos flags; a rodada em andamento no momento da mudança continua com o comportamento antigo até ser reiniciada.
+
 ## Próximos passos possíveis (convite a contribuição)
 
 - Testes unitários de `build_command` e `validate_config`.

@@ -57,7 +57,8 @@ class Config:
     output_dir: str = "downloads"
     # Qualidade máxima de vídeo (altura em pixels); 0 = melhor disponível.
     max_height: int = 0
-    # Baixar também metadados (descrição, thumbnail, legendas, info.json).
+    # Embutir metadados dentro do próprio arquivo de vídeo (descrição,
+    # capítulos, thumbnail como capa, legendas e info.json como anexo do MKV).
     save_metadata: bool = True
     # Limite de velocidade em MB/s; 0 = sem limite.
     rate_limit_mbps: float = 0.0

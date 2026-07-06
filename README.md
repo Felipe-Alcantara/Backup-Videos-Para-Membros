@@ -38,7 +38,7 @@ Antes de baixar, o app faz uma descoberta leve da aba `/videos` com `--flat-play
 ## O que é baixado
 
 - Melhor qualidade de vídeo + áudio disponível, remuxado em MKV.
-- Metadados junto de cada vídeo (opcional, ligado por padrão): descrição, thumbnail, legendas e `info.json` completo.
+- Metadados embutidos dentro do próprio MKV (opcional, ligado por padrão): título, descrição, capítulos, thumbnail como capa, legendas e o `info.json` completo como anexo — um arquivo por vídeo, sem arquivos soltos ao lado.
 - Apenas vídeos com disponibilidade *members-only* (`availability=subscriber_only`) — mesmo que a URL configurada liste outros vídeos, os públicos são ignorados.
 
 ## Estrutura do projeto
