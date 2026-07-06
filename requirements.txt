@@ -3,4 +3,4 @@ questionary>=2.0
 rich>=13.0
 
 # Motor de download
-yt-dlp
+yt-dlp[default]

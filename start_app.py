@@ -56,11 +56,18 @@ from backup_membros.config import (  # noqa: E402
     CHROMIUM_BROWSERS,
     Config,
     SUPPORTED_BROWSERS,
+    channel_url_hint,
     load_config,
     save_config,
     validate_config,
 )
-from backup_membros.downloader import build_command, run_backup  # noqa: E402
+from backup_membros.downloader import (  # noqa: E402
+    ACCESS_CHECK_FAILED,
+    DISCOVERY_FAILED,
+    build_command,
+    build_discovery_command,
+    run_backup,
+)
 from backup_membros.status import check_environment  # noqa: E402
 
 console = Console()
@@ -101,7 +108,7 @@ def action_setup() -> None:
     """Instala yt-dlp e confere o ffmpeg."""
     console.print("\n[bold]Instalando/atualizando o yt-dlp...[/bold]")
     result = subprocess.run(
-        [sys.executable, "-m", "pip", "install", "--upgrade", "yt-dlp"],
+        [sys.executable, "-m", "pip", "install", "--upgrade", "yt-dlp[default]"],
         check=False,
     )
     if result.returncode == 0:
@@ -130,26 +137,49 @@ def action_setup() -> None:
             )
         )
 
+    if shutil.which("deno") or shutil.which("node") or shutil.which("qjs"):
+        console.print("[green]Runtime JavaScript encontrado para o YouTube.[/green]")
+    else:
+        console.print(
+            Panel(
+                "O yt-dlp precisa de um runtime JavaScript para resolver os "
+                "challenges recentes do YouTube. Instale uma destas opções:\n\n"
+                "  • Recomendado:  winget install DenoLand.Deno\n"
+                "  • Alternativa:  winget install OpenJS.NodeJS",
+                title="JavaScript runtime ausente",
+                border_style="yellow",
+            )
+        )
+
 
 def action_configure(config: Config) -> Config:
     """Ajusta a configuração pelo menu, sem editar arquivo na mão."""
     url = questionary.text(
-        "URL da aba de membros do canal (ex: https://www.youtube.com/@canal/membership):",
+        "URL da aba do canal (recomendado: https://www.youtube.com/@canal/videos):",
         default=config.channel_membership_url,
         style=STYLE,
     ).ask()
     if url is None:
         return config
     config.channel_membership_url = url.strip()
+    hint = channel_url_hint(config.channel_membership_url)
+    if hint:
+        console.print(
+            Panel(
+                hint,
+                title="Atenção à URL",
+                border_style="yellow",
+            )
+        )
 
     source = questionary.select(
         "De onde ler os cookies da sua conta (precisa estar logada e ser membro)?",
         choices=[
+            Choice("Arquivo cookies.txt exportado (recomendado no Windows)", value="file"),
             *[
                 Choice(f"Navegador: {b}", value=b)
                 for b in SUPPORTED_BROWSERS
             ],
-            Choice("Arquivo cookies.txt exportado", value="file"),
         ],
         default=config.cookies_source,
         style=STYLE,
@@ -160,9 +190,11 @@ def action_configure(config: Config) -> Config:
 
     if source in CHROMIUM_BROWSERS:
         console.print(
-            f"[yellow]Atenção:[/yellow] no Windows, o {source} precisa estar "
-            "[bold]totalmente fechado[/bold] (inclusive em segundo plano) na "
-            "hora do backup, senão o yt-dlp não consegue ler os cookies."
+            f"[yellow]Atenção:[/yellow] no Windows, navegadores Chromium (como "
+            f"o {source}) costumam falhar com erro de DPAPI, pois criptografam "
+            "os cookies de um jeito que o yt-dlp não lê por fora. Se acontecer, "
+            "use um [bold]cookies.txt[/bold] exportado (extensão 'Get "
+            "cookies.txt LOCALLY') ou o [bold]Firefox[/bold]."
         )
 
     if source == "file":
@@ -232,7 +264,13 @@ def action_run(config: Config) -> None:
         )
         return
 
-    console.print("\n[dim]Comando que será executado:[/dim]")
+    console.print("\n[dim]Etapas que serão executadas:[/dim]")
+    console.print(
+        "[dim]1. Listar a aba do canal em modo leve e separar só "
+        "availability=subscriber_only.[/dim]"
+    )
+    console.print("[dim]" + " ".join(build_discovery_command(config)) + "[/dim]")
+    console.print("[dim]2. Baixar apenas a lista temporária de vídeos de membros.[/dim]")
     console.print("[dim]" + " ".join(build_command(config)) + "[/dim]\n")
     if not questionary.confirm(
         "Iniciar o backup agora?", default=True, style=STYLE
@@ -243,6 +281,21 @@ def action_run(config: Config) -> None:
     if code == 0:
         console.print("\n[bold green]Backup concluído sem erros.[/bold green]")
         return
+    if code == DISCOVERY_FAILED:
+        console.print(
+            "\n[yellow]Backup não iniciado: não foi possível listar os vídeos "
+            "do canal com a origem de cookies atual. Se a origem for Brave, "
+            "Chrome ou Edge, use cookies.txt exportado do perfil correto ou "
+            "um Firefox logado na conta membro.[/yellow]"
+        )
+        return
+    if code == ACCESS_CHECK_FAILED:
+        console.print(
+            "\n[yellow]Backup não iniciado: o cookies.txt atual não abriu o "
+            "primeiro vídeo de membro pendente. Exporte os cookies de novo "
+            "com a conta membro e tente novamente.[/yellow]"
+        )
+        return
     console.print(
         f"\n[yellow]O yt-dlp terminou com código {code} — alguns itens podem "
         "ter falhado. Rode o backup de novo: ele continua de onde parou e "
@@ -251,21 +304,42 @@ def action_run(config: Config) -> None:
     if config.cookies_source in CHROMIUM_BROWSERS:
         console.print(
             Panel(
-                "Se o erro acima foi [bold]'Could not copy Chrome cookie "
-                "database'[/bold]: no Windows, navegadores baseados em Chromium "
-                f"(como o {config.cookies_source}) bloqueiam o banco de cookies "
-                "enquanto estão abertos.\n\n"
-                "Opções, na ordem mais simples:\n"
-                "  1. [bold]Feche o navegador completamente[/bold] (inclusive os "
-                "processos em segundo plano, na bandeja do sistema) e rode o "
-                "backup de novo.\n"
-                "  2. Se você também usa o [bold]Firefox[/bold] logado no YouTube, "
-                "troque a origem dos cookies em Configurar — o Firefox não tem "
-                "esse bloqueio.\n"
-                "  3. Exporte um [bold]cookies.txt[/bold] com uma extensão como "
-                "'Get cookies.txt LOCALLY' e escolha 'Arquivo cookies.txt' em "
-                "Configurar.",
-                title="Cookies do navegador bloqueados",
+                "Se o erro acima menciona cookies ([bold]'Failed to decrypt with "
+                "DPAPI'[/bold] ou [bold]'Could not copy Chrome cookie "
+                "database'[/bold]): no Windows, os navegadores Chromium (como o "
+                f"{config.cookies_source}) criptografam os cookies de um jeito "
+                "que o yt-dlp não consegue mais ler por fora.\n\n"
+                "Soluções que funcionam:\n"
+                "  1. [bold]Exportar um cookies.txt[/bold] de dentro do próprio "
+                "navegador com a extensão 'Get cookies.txt LOCALLY'. "
+                "Salve o arquivo na pasta do projeto como 'cookies.txt' e, em "
+                "Configurar, escolha 'Arquivo cookies.txt'.\n"
+                "  2. Se você usa o [bold]Firefox[/bold] logado no YouTube, "
+                "troque a origem dos cookies para ele em Configurar — o Firefox "
+                "não tem essa criptografia e funciona direto.",
+                title="Cookies do navegador inacessíveis",
+                border_style="yellow",
+            )
+        )
+    if config.cookies_source == "file":
+        console.print(
+            Panel(
+                "Se o erro acima foi [bold]'cookies are no longer valid... "
+                "rotated in the browser'[/bold]: o navegador que gerou o "
+                "cookies.txt continuou aberto e renovou os tokens, invalidando "
+                "o arquivo no meio do backup.\n\n"
+                "Como exportar cookies que [bold]não expiram no meio[/bold] "
+                "(recomendação da wiki do yt-dlp):\n"
+                "  1. Abra uma [bold]janela anônima/privada[/bold] e faça login "
+                "no YouTube com a conta que é membro.\n"
+                "  2. Exporte o cookies.txt com a extensão 'Get cookies.txt "
+                "LOCALLY' (habilite a extensão no modo anônimo) na página do "
+                "YouTube.\n"
+                "  3. [bold]Feche a janela anônima[/bold] antes de rodar o "
+                "backup — sem sessão aberta, os cookies não rotacionam.\n"
+                "  4. Substitua o cookies.txt e rode o backup de novo: ele "
+                "continua de onde parou.",
+                title="Cookies expiraram durante o backup",
                 border_style="yellow",
             )
         )

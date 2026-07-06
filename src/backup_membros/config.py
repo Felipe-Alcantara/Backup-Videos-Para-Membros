@@ -14,14 +14,17 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from urllib.parse import urlparse
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = PROJECT_ROOT / "config.json"
 CONFIG_EXAMPLE_PATH = PROJECT_ROOT / "config.example.json"
 
-# Navegadores baseados em Chromium: no Windows, o banco de cookies deles fica
-# bloqueado enquanto o navegador está aberto — é preciso fechá-lo para o
-# yt-dlp conseguir ler os cookies.
+# Navegadores baseados em Chromium: no Windows, versões recentes usam
+# criptografia de cookies vinculada ao aplicativo (erro "Failed to decrypt
+# with DPAPI" no yt-dlp) e bloqueiam o banco enquanto abertos. Na prática,
+# a extração direta costuma falhar — o caminho confiável é cookies.txt
+# exportado de dentro do navegador, ou usar o Firefox.
 CHROMIUM_BROWSERS = {"chrome", "edge", "brave", "opera", "vivaldi", "chromium"}
 
 # Navegadores suportados pelo --cookies-from-browser do yt-dlp
@@ -41,7 +44,9 @@ SUPPORTED_BROWSERS = [
 class Config:
     """Parâmetros do backup, com padrões seguros e sem valores sensíveis."""
 
-    # URL da aba de conteúdo para membros do canal a ser preservado.
+    # URL da aba do canal a varrer. Em vários canais, a aba /membership não
+    # expõe a lista de vídeos ao yt-dlp; usar /videos com o filtro de
+    # availability=subscriber_only costuma ser mais confiável.
     channel_membership_url: str = ""
     # Origem dos cookies de autenticação: nome de um navegador suportado
     # (ex: "firefox") ou "file" para usar um cookies.txt exportado.
@@ -91,6 +96,30 @@ def save_config(config: Config, path: Path = CONFIG_PATH) -> None:
     path.write_text(
         json.dumps(asdict(config), indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
+    )
+
+
+def channel_url_hint(url: str) -> str | None:
+    """Retorna um aviso não bloqueante sobre URLs conhecidas do YouTube."""
+    parsed = urlparse(url.strip())
+    host = parsed.netloc.lower()
+    if "youtube.com" not in host:
+        return None
+
+    parts = [part for part in parsed.path.strip("/").split("/") if part]
+    if not parts:
+        return None
+
+    if parts[-1].lower() != "membership":
+        return None
+
+    parts[-1] = "videos"
+    suggested = parsed._replace(path="/" + "/".join(parts), query="", fragment="")
+    return (
+        "Em alguns canais, a URL /membership abre a página de assinatura, mas "
+        "o yt-dlp retorna 0 vídeos. Se isso acontecer, use a aba /videos; o "
+        "app mantém o filtro availability=subscriber_only e ignora os vídeos "
+        f"públicos. URL provável: {suggested.geturl()}"
     )
 
 

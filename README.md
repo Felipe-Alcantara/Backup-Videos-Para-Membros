@@ -18,12 +18,22 @@ No menu você escolhe: **Iniciar backup**, **Instalar/Setup**, **Configurar** e 
 
 1. **Instalar/Setup** — instala o yt-dlp e confere se o ffmpeg está no PATH (o ffmpeg é necessário para juntar vídeo e áudio em alta qualidade; o menu mostra como instalá-lo se faltar).
 2. **Configurar** — informe:
-   - a URL da aba de membros do canal (ex.: `https://www.youtube.com/@canal/membership`);
+   - a URL da aba de vídeos do canal (ex.: `https://www.youtube.com/@canal/videos`);
    - de qual navegador ler os cookies (você precisa estar logado no YouTube nesse navegador com a conta que é membro), ou um `cookies.txt` exportado;
    - a pasta de destino e a qualidade máxima.
+
+   > **Atenção à URL:** em alguns canais, a página `/membership` abre a área de assinatura, mas o yt-dlp retorna `0 items`. Use `/videos`; o app mantém `--match-filter availability=subscriber_only`, então vídeos públicos são ignorados mesmo que apareçam na varredura.
+
+   > **Windows + Chrome/Brave/Edge:** navegadores Chromium recentes criptografam os cookies de um jeito que o yt-dlp não consegue ler por fora (erro `Failed to decrypt with DPAPI`). Nesse caso, exporte um `cookies.txt` de dentro do navegador com a extensão [Get cookies.txt LOCALLY](https://chromewebstore.google.com/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc) e escolha "Arquivo cookies.txt" em Configurar — ou use o Firefox, que funciona direto.
+   >
+   > **Exportando o cookies.txt do jeito certo** (senão o YouTube invalida os cookies no meio do backup — erro `cookies are no longer valid... rotated in the browser`): abra uma **janela anônima/privada**, faça login no YouTube, exporte o `cookies.txt` na página do YouTube (habilite a extensão no modo anônimo) e **feche a janela anônima** antes de rodar o backup. Sem sessão aberta, os cookies não rotacionam. Detalhes na [wiki do yt-dlp](https://github.com/yt-dlp/yt-dlp/wiki/Extractors#exporting-youtube-cookies).
+
+   > **YouTube recente:** se aparecer `n challenge solving failed`, instale um runtime JavaScript. No Windows, `winget install DenoLand.Deno` ou `winget install OpenJS.NodeJS`. O menu Setup instala `yt-dlp[default]`, que inclui os scripts EJS usados pelo yt-dlp.
 3. **Iniciar backup** — mostra o comando que será executado e baixa tudo.
 
 O backup é **incremental**: um arquivo `download_archive.txt` na pasta de destino registra cada vídeo concluído. Rodar de novo só baixa o que ainda falta — rode periodicamente para capturar vídeos novos.
+
+Antes de baixar, o app faz uma descoberta leve da aba `/videos` com `--flat-playlist`, separa apenas os itens `subscriber_only` e só então chama o yt-dlp para esses vídeos. Assim ele não precisa extrair e pular centenas de vídeos públicos um por um.
 
 ## O que é baixado
 

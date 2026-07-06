@@ -32,6 +32,19 @@ Preservar localmente os vídeos exclusivos para membros de um canal do YouTube, 
 - **Ajuste:** `default` do seletor de qualidade passado como `Choice` (tipo esperado pelo questionary) e `pyrightconfig.json` com `extraPaths: ["src"]` para o editor resolver os imports.
 - **Validação:** módulos recompilados; `build_command` conferido gerando `python -m yt_dlp ...`; Status reportando a versão 2026.07.04 recém-instalada.
 
+### 2026-07-06 — Cookies Chromium no Windows: DPAPI, não só bloqueio de arquivo
+
+- **Descoberta no segundo teste real:** mesmo com a versão correta do yt-dlp, a extração de cookies do Brave falhou com `Failed to decrypt with DPAPI` (yt-dlp issue 10927). Não é o bloqueio do banco enquanto o navegador está aberto (registro anterior): é a criptografia de cookies vinculada ao aplicativo dos Chromium recentes no Windows — fechar o navegador **não** resolve.
+- **Decisão:** tratar extração direta de Chromium no Windows como não confiável. A orientação do programa (aviso no Configurar e painel pós-falha) agora recomenda: (1) exportar `cookies.txt` de dentro do navegador com a extensão "Get cookies.txt LOCALLY" e usar `cookies_source: "file"`, ou (2) usar Firefox, que não tem essa criptografia. README atualizado com a mesma nota.
+- **Validação:** mensagens revisadas; o fluxo com `cookies.txt` usa o `--cookies` já existente no downloader (sem mudança de lógica).
+
+### 2026-07-06 — Cookies exportados rotacionam se a sessão do navegador continuar aberta
+
+- **Terceiro teste real (com cookies.txt):** o backup funcionou — 41 vídeos de membros baixados corretamente, nenhum vídeo público (o filtro `availability=subscriber_only` validado na prática) — mas parou no meio: o YouTube invalidou os cookies durante a execução (`cookies are no longer valid... rotated in the browser as a security measure`), e os ~96 vídeos mais antigos falharam com "Join this channel".
+- **Causa:** o navegador que gerou o `cookies.txt` permaneceu aberto e renovou os tokens da sessão, matando o arquivo exportado.
+- **Decisão:** documentar o procedimento da wiki do yt-dlp como caminho oficial: exportar o `cookies.txt` de uma **janela anônima** logada no YouTube e fechá-la antes de rodar o backup (sessão fechada não rotaciona cookies). Orientação adicionada ao painel pós-falha (quando `cookies_source: "file"`) e ao README.
+- **Validação:** comparação da pasta de destino com a lista de vídeos de membros do canal: 41/41 baixados pertencem à lista; incremental via `download_archive.txt` confirmado (41 registros). Pendentes: ~96 vídeos antigos + 1 lacuna no período baixado, a serem completados na próxima rodada com cookies estáveis.
+
 ## Próximos passos possíveis (convite a contribuição)
 
 - Testes unitários de `build_command` e `validate_config`.

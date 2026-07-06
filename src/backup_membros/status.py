@@ -12,7 +12,12 @@ import subprocess
 from dataclasses import dataclass
 
 from .config import Config, CONFIG_PATH, validate_config
-from .downloader import archive_path, ytdlp_invocation
+from .downloader import (
+    archive_path,
+    available_js_runtime,
+    has_ejs_package,
+    ytdlp_invocation,
+)
 
 
 @dataclass
@@ -22,11 +27,11 @@ class CheckResult:
     detail: str
 
 
-def _run_version(command: list[str]) -> str | None:
-    """Roda ``<command> --version`` e retorna a primeira linha, ou None."""
+def _run_version(command: list[str], version_flag: str = "--version") -> str | None:
+    """Roda o comando de versão e retorna a primeira linha, ou None."""
     try:
         out = subprocess.run(
-            [*command, "--version"],
+            [*command, version_flag],
             capture_output=True,
             text=True,
             timeout=15,
@@ -53,13 +58,35 @@ def check_environment(config: Config) -> list[CheckResult]:
         )
     )
 
-    ffmpeg = _run_version(["ffmpeg"]) if shutil.which("ffmpeg") else None
+    ffmpeg = _run_version(["ffmpeg"], "-version") if shutil.which("ffmpeg") else None
     results.append(
         CheckResult(
             "ffmpeg",
             ffmpeg is not None,
             ffmpeg
             or "não encontrado — necessário para juntar áudio e vídeo em alta qualidade",
+        )
+    )
+
+    js_runtime = available_js_runtime()
+    results.append(
+        CheckResult(
+            "JavaScript YouTube",
+            js_runtime is not None,
+            f"{js_runtime} encontrado"
+            if js_runtime
+            else "não encontrado — necessário para resolver challenges do YouTube",
+        )
+    )
+
+    ejs_ok = has_ejs_package()
+    results.append(
+        CheckResult(
+            "yt-dlp EJS",
+            True,
+            "pacote yt-dlp-ejs instalado"
+            if ejs_ok
+            else "não instalado — o comando usará --remote-components ejs:github",
         )
     )
 
